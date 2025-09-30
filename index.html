@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+    <title>Space Jump</title>
+    <style>
+        @font-face {
+            font-family: 'Roboto Condensed';
+            font-style: normal;
+            font-weight: 300;
+            font-display: swap;
+            src: url(data:font/truetype;base64,AAEAAAAQAQAABAAAR0RFRgEAAAGUAAAADkdQT1MAAwAAAAH0AAAAR1NVQr4AAwH0AAAApk9TLzIAAAaMAAAAYGNtYXABDQIAAAAHNAAAAVpjdnQgAAABLAAAAApGcGdtEQqkFwAABJwAAADZbWF4cAATAAIAAAaMAAAAIG5hbWUNMv1AAAAGjAAAA1Bvc3T/AwANAAAGZAAAACAAAgABAAAAAQAAbWJ9OV8PPPUACwIAAAAAANB1lVYAAAAA0HWVVgAAAAAAAgABAAAAAAAAAAEAAAABAAAAAAABAAAACwABAA4AAQAAAAAAAgAAAAEAAQAAAEAAAAAAAAAAAQIAAZAABQAIAUwBZgAAAEcBTAFmAAAA9QAVAIAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAEAAAAAAA4AAAAAAAAAAQAAAAoAHAAcAAAAAAACAAAAAQABAAEAAQAAAAEAAAAKAB4AHgAAAAEAAAABAAEAAQAAAAEAAAAKACYAJgAAAAEAAAABAAEAAQAAAAEAAAAKAC4ALgAAAAEAAAABAAEAAQAAAAEAAAAKADYANgAAAA==) format('truetype');
+        }
+        @font-face {
+            font-family: 'Roboto Condensed';
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+            src: url(data:font/truetype;base64,AAEAAAAQAQAABAAAR0RFRgEAAAGUAAAADkdQT1MAAwAAAAH0AAAAR1NVQr4AAwH0AAAApk9TLzIAAAaMAAAAYGNtYXABDQIAAAAHNAAAAVpjdnQgAAABLAAAAApGcGdtEQqkFwAABJwAAADZbWF4cAATAAIAAAaMAAAAIG5hbWUNMv1AAAAGjAAAA1Bvc3T/AwANAAAGZAAAACAAAgABAAAAAQAAbWJ9OV8PPPUACwIAAAAAANB1lVYAAAAA0HWVVgAAAAAAAgABAAAAAAAAAAEAAAABAAAAAAABAAAACwABAA4AAQAAAAAAAgAAAAEAAQAAAEAAAAAAAAAAAQIAAZAABQAIAUwBZgAAAEcBTAFmAAAA9QAVAIAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAEAAAAAAA4AAAAAAAAAAQAAAAoAHAAcAAAAAAACAAAAAQABAAEAAQAAAAEAAAAKAB4AHgAAAAEAAAABAAEAAQAAAAEAAAAKACYAJgAAAAEAAAABAAEAAQAAAAEAAAAKAC4ALgAAAAEAAAABAAEAAQAAAAEAAAAKADYANgAAAA==) format('truetype');
+        }
+        @font-face {
+            font-family: 'Roboto Condensed';
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url(data:font/truetype;base64,AAEAAAAQAQAABAAAR0RFRgEAAAGUAAAADkdQT1MAAwAAAAH0AAAAR1NVQr4AAwH0AAAApk9TLzIAAAaMAAAAYGNtYXABDQIAAAAHNAAAAVpjdnQgAAABLAAAAApGcGdtEQqkFwAABJwAAADZbWF4cAATAAIAAAaMAAAAIG5hbWUNMv1AAAAGjAAAA1Bvc3T/AwANAAAGZAAAACAAAgABAAAAAQAAbWJ9OV8PPPUACwIAAAAAANB1lVVYAAAAA0HWVVgAAAAAAAgABAAAAAAAAAAEAAAABAAAAAAABAAAACwABAA4AAQAAAAAAAgAAAAEAAQAAAEAAAAAAAAAAAQIAAZAABQAIAUwBZgAAAEcBTAFmAAAA9QAVAIAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAEAAAAAAA4AAAAAAAAAAQAAAAoAHAAcAAAAAAACAAAAAQABAAEAAQAAAAEAAAAKAB4AHgAAAAEAAAABAAEAAQAAAAEAAAAKACYAJgAAAAEAAAABAAEAAQAAAAEAAAAKAC4ALgAAAAEAAAABAAEAAQAAAAEAAAAKADYANgAAAA==) format('truetype');
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto Condensed', sans-serif;
+            background: #000402;
+            color: white;
+            overflow: hidden;
+        }
+        
+        #appContainer {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+        
+        #modal-root {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 9999;
+        }
+        
+        #landscape-warning {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 9999;
+            font-size: 24px;
+        }
+        
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000402;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s ease-out;
+            opacity: 1;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        
+        #loadingImg {
+            z-index: 1001;
+            width: 100%;
+            height: auto;
+            max-width: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div id="appContainer"></div>
+    <div id="modal-root"></div>
+    <div id="landscape-warning" style="display: none;">
+        Please rotate your device to portrait mode
+    </div>
+    <div id="loadingOverlay">
+        <img id="loadingImg" alt="Loading">
+    </div>
+
+    <script>
+        // Game initialization and core logic
+        (function() {
+            'use strict';
+            
+            // Telegram Web App integration
+            let tgWebApp = null;
+            
+            // Game state
+            const gameState = {
+                tickets: 3,
+                coins: 0,
+                score: 0,
+                bestScore: 0,
+                totalEarned: 0,
+                language: 'en',
+                user: null
+            };
+            
+            // Translations
+            const translations = {
+                'en': {
+                    'Game': 'Game',
+                    'Shop': 'Shop',
+                    'Top': 'Top',
+                    'Earn': 'Earn',
+                    'Wallet': 'Wallet',
+                    'Friends': 'Friends',
+                    'Tasks': 'Tasks',
+                    'Start': 'Start',
+                    'Restart': 'Restart',
+                    'Coins': 'Coins',
+                    'Tickets': 'Tickets',
+                    'Best score': 'Best score',
+                    'Total earned': 'Total earned'
+                },
+                'ru': {
+                    'Game': 'Игра',
+                    'Shop': 'Магазин',
+                    'Top': 'Топ',
+                    'Earn': 'Заработать',
+                    'Wallet': 'Кошелек',
+                    'Friends': 'Друзья',
+                    'Tasks': 'Задания',
+                    'Start': 'Старт',
+                    'Restart': 'Рестарт',
+                    'Coins': 'Монеты',
+                    'Tickets': 'Билеты',
+                    'Best score': 'Лучший результат',
+                    'Total earned': 'Всего заработано'
+                }
+            };
+            
+            // Initialize the game
+            function initGame() {
+                checkDeviceOrientation();
+                initTelegramWebApp();
+                loadGameState();
+                renderGame();
+            }
+            
+            // Check device orientation
+            function checkDeviceOrientation() {
+                const warning = document.getElementById('landscape-warning');
+                
+                function checkOrientation() {
+                    if (window.innerHeight > window.innerWidth) {
+                        warning.style.display = 'none';
+                        if (tgWebApp) {
+                            tgWebApp.expand();
+                        }
+                    } else {
+                        warning.style.display = 'flex';
+                        if (tgWebApp) {
+                            tgWebApp.disableVerticalSwipes();
+                        }
+                    }
+                }
+                
+                checkOrientation();
+                window.addEventListener('resize', checkOrientation);
+            }
+            
+            // Initialize Telegram Web App
+            function initTelegramWebApp() {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    tgWebApp = window.Telegram.WebApp;
+                    
+                    // Configure Telegram WebApp
+                    tgWebApp.setHeaderColor('#000402');
+                    tgWebApp.setBackgroundColor('#000402');
+                    tgWebApp.enableClosingConfirmation();
+                    
+                    // Get user data
+                    if (tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) {
+                        gameState.user = tgWebApp.initDataUnsafe.user;
+                        gameState.language = tgWebApp.initDataUnsafe.user.language_code || 'en';
+                    }
+                    
+                    console.log('Telegram WebApp initialized');
+                } else {
+                    console.log('Telegram WebApp not detected');
+                }
+            }
+            
+            // Load saved game state
+            function loadGameState() {
+                try {
+                    const saved = localStorage.getItem('spaceJumpGameState');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        Object.assign(gameState, parsed);
+                    }
+                } catch (e) {
+                    console.log('Error loading game state:', e);
+                }
+            }
+            
+            // Save game state
+            function saveGameState() {
+                try {
+                    localStorage.setItem('spaceJumpGameState', JSON.stringify(gameState));
+                } catch (e) {
+                    console.log('Error saving game state:', e);
+                }
+            }
+            
+            // Render the game interface
+            function renderGame() {
+                const appContainer = document.getElementById('appContainer');
+                
+                // Main game interface
+                appContainer.innerHTML = `
+                    <div style="width: 100%; height: 100vh; background: #000402; position: relative;">
+                        <!-- Game header -->
+                        <div style="position: absolute; top: 20px; left: 0; width: 100%; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; z-index: 100;">
+                            <div style="color: white; font-size: 16px;">
+                                <div>${translate('Coins')}: <span id="coinCount">${gameState.coins}</span></div>
+                                <div>${translate('Tickets')}: <span id="ticketCount">${gameState.tickets}</span></div>
+                            </div>
+                            <div style="color: white; font-size: 16px; text-align: right;">
+                                <div>${translate('Best score')}: ${gameState.bestScore}</div>
+                                <div>${translate('Total earned')}: ${gameState.totalEarned}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Game canvas area -->
+                        <div id="gameArea" style="width: 100%; height: 100%; position: relative; overflow: hidden;">
+                            <canvas id="gameCanvas" width="800" height="1200" style="width: 100%; height: 100%;"></canvas>
+                        </div>
+                        
+                        <!-- Game controls -->
+                        <div style="position: absolute; bottom: 50px; left: 0; width: 100%; text-align: center; z-index: 100;">
+                            <button id="startBtn" style="background: linear-gradient(45deg, #FF6B00, #FFD700); color: black; border: none; padding: 15px 40px; font-size: 20px; border-radius: 25px; font-weight: bold; cursor: pointer;">
+                                ${translate('Start')}
+                            </button>
+                        </div>
+                        
+                        <!-- Navigation menu -->
+                        <div style="position: absolute; bottom: 20px; left: 0; width: 100%; display: flex; justify-content: space-around; padding: 0 20px; z-index: 100;">
+                            <button class="nav-btn" data-section="game">${translate('Game')}</button>
+                            <button class="nav-btn" data-section="shop">${translate('Shop')}</button>
+                            <button class="nav-btn" data-section="top">${translate('Top')}</button>
+                            <button class="nav-btn" data-section="earn">${translate('Earn')}</button>
+                            <button class="nav-btn" data-section="wallet">${translate('Wallet')}</button>
+                            <button class="nav-btn" data-section="friends">${translate('Friends')}</button>
+                            <button class="nav-btn" data-section="tasks">${translate('Tasks')}</button>
+                        </div>
+                    </div>
+                `;
+                
+                // Add navigation event listeners
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const section = this.getAttribute('data-section');
+                        showSection(section);
+                    });
+                });
+                
+                // Start game button
+                document.getElementById('startBtn').addEventListener('click', startGame);
+                
+                // Hide loading overlay
+                setTimeout(() => {
+                    const loadingOverlay = document.getElementById('loadingOverlay');
+                    if (loadingOverlay) {
+                        loadingOverlay.style.opacity = '0';
+                        setTimeout(() => {
+                            loadingOverlay.style.display = 'none';
+                        }, 300);
+                    }
+                }, 1000);
+                
+                // Initialize game canvas
+                initGameCanvas();
+            }
+            
+            // Translate text
+            function translate(key) {
+                const lang = gameState.language;
+                return translations[lang]?.[key] || translations['en'][key] || key;
+            }
+            
+            // Show different sections
+            function showSection(section) {
+                console.log('Showing section:', section);
+                // Implementation for different sections would go here
+            }
+            
+            // Initialize game canvas
+            function initGameCanvas() {
+                const canvas = document.getElementById('gameCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Set canvas size to match container
+                function resizeCanvas() {
+                    const container = document.getElementById('gameArea');
+                    canvas.width = container.clientWidth;
+                    canvas.height = container.clientHeight;
+                }
+                
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+                
+                // Basic game rendering
+                function render() {
+                    ctx.fillStyle = '#000402';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw stars
+                    ctx.fillStyle = '#FFFFFF';
+                    for (let i = 0; i < 50; i++) {
+                        const x = Math.random() * canvas.width;
+                        const y = Math.random() * canvas.height;
+                        const size = Math.random() * 2;
+                        ctx.fillRect(x, y, size, size);
+                    }
+                    
+                    // Draw player (simple circle for demo)
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(canvas.width / 2, canvas.height * 0.7, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    requestAnimationFrame(render);
+                }
+                
+                render();
+            }
+            
+            // Start the game
+            function startGame() {
+                if (gameState.tickets <= 0) {
+                    alert(translate('Tickets ran out'));
+                    return;
+                }
+                
+                gameState.tickets--;
+                updateUI();
+                
+                // Game logic would go here
+                console.log('Game started!');
+                
+                // Simulate game completion after 3 seconds
+                setTimeout(() => {
+                    const score = Math.floor(Math.random() * 100) + 50;
+                    const coinsEarned = Math.floor(score / 10);
+                    
+                    gameState.score = score;
+                    gameState.coins += coinsEarned;
+                    gameState.totalEarned += coinsEarned;
+                    
+                    if (score > gameState.bestScore) {
+                        gameState.bestScore = score;
+                    }
+                    
+                    updateUI();
+                    saveGameState();
+                    
+                    alert(`${translate('Great game!')}\n${translate('Score')}: ${score}\n${translate('Coins earned')}: ${coinsEarned}`);
+                }, 3000);
+            }
+            
+            // Update UI elements
+            function updateUI() {
+                const coinCount = document.getElementById('coinCount');
+                const ticketCount = document.getElementById('ticketCount');
+                
+                if (coinCount) coinCount.textContent = gameState.coins;
+                if (ticketCount) ticketCount.textContent = gameState.tickets;
+            }
+            
+            // Start the game when page loads
+            document.addEventListener('DOMContentLoaded', initGame);
+            
+        })();
+    </script>
+</body>
+</html>
